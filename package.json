@@ -1,0 +1,29 @@
+{
+  "name": "recon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/mcp",
+    "packages/api",
+    "packages/ui"
+  ],
+  "scripts": {
+    "build": "npm run build -w @recon/core && npm run build -w @recon/mcp -w @recon/api -w @recon/ui",
+    "test": "npm test -w @recon/core",
+    "demo": "tsx scripts/demo.ts",
+    "mcp": "npm run build -w @recon/core -w @recon/mcp && node packages/mcp/dist/index.js",
+    "dev": "npm run build -w @recon/core && concurrently -n api,ui -c blue,magenta \"npm run dev -w @recon/api\" \"npm run dev -w @recon/ui\"",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

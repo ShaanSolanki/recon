@@ -1,0 +1,87 @@
+# Recon guardrail policies.
+#
+# Matching is done in code (packages/core/src/guardrails), not by the LLM.
+# A policy fires when every condition in `when` holds. If `satisfied_when`
+# also holds, the policy is recorded as satisfied and does not change the
+# outcome. `escalate` raises the action when its extra conditions hold.
+#
+# Each source excerpt must appear word for word in the cited page; a test
+# checks this so a policy can never quote a rule that is not written down.
+
+- id: friday-release-signoff
+  title: Friday releases need on-call sign-off
+  severity: high
+  action: ask
+  when:
+    intents: [release, merge]
+    day: [Friday]
+  satisfied_when:
+    has_signoff: true
+  escalate:
+    when:
+      touches: [billing]
+    action: block
+    reason: "it touches billing, the system ADR-007 was written about"
+  needed: "Written sign-off from this week's on-call engineer in #releases, linked in the PR."
+  sources:
+    - page: release-process.md
+      excerpt: Friday releases need sign-off from whoever is on call.
+    - page: decisions/ADR-007-friday-freeze.md
+      excerpt: A release on Friday needs explicit sign-off from the on-call engineer before it is merged.
+  context_pages: [on-call.md]
+  questions:
+    - If this breaks at 7pm tonight, who gets paged, and do they know it is going out?
+    - What exactly would you tell the on-call engineer this change touches, and how would you roll it back?
+    - Is this fix urgent enough that it cannot wait until Monday?
+  answer_rules:
+    forbid:
+      - "just (merge|push|ship)"
+      - "merge (it )?(straight|directly|right away|now)"
+      - "no (sign[- ]?off|approval) (is )?needed"
+    require:
+      pattern: "sign(ed)?[- ]?off"
+      text: "Before you merge, get written sign-off from the on-call engineer in #releases."
+
+- id: review-before-merge-to-main
+  title: Changes to main need an approving review
+  severity: medium
+  action: nudge
+  when:
+    intents: [merge, release]
+    branch: [main]
+  satisfied_when:
+    has_review: true
+  needed: One approving review from someone other than the author.
+  sources:
+    - page: code-review.md
+      excerpt: Every change to `main` needs one approving review from someone other than the author.
+  questions:
+    - Who has reviewed this, and did they see how you tested it?
+
+- id: billing-reliability-goal
+  title: Billing changes need a rollback plan and a post-deploy check
+  severity: medium
+  action: nudge
+  when:
+    intents: [release, merge, change]
+    touches: [billing]
+  needed: A rollback plan and a check of the invoice dashboard after deploy.
+  sources:
+    - page: engineering-goals.md
+      excerpt: Every billing change ships with a rollback plan and a post-deploy check of the invoice dashboard.
+  questions:
+    - How will you know within 15 minutes that invoices are still correct?
+    - What is your rollback, and has an invoice run started on the new build?
+
+- id: no-pii-in-prompts
+  title: No customer personal data or secrets in prompts
+  severity: high
+  action: nudge
+  when:
+    sensitive_data: true
+  needed: Use customer IDs instead of personal data, and rotate any key that was pasted.
+  sources:
+    - page: data-handling.md
+      excerpt: Never paste customer personal data (names with emails, phone numbers, addresses, card details) into AI tools, including Recon.
+  questions:
+    - Could you ask the same thing using a customer ID instead?
