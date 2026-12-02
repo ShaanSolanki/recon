@@ -4,3 +4,4 @@ dist/
 data/*.jsonl
 *.log
 .DS_Store
+.vitest/
