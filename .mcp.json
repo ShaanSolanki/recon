@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "recon": {
+      "command": "node",
+      "args": ["packages/mcp/dist/index.js"],
+      "env": { "RECON_LLM": "mock" }
+    }
+  }
+}
